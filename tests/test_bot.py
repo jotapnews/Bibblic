@@ -126,6 +126,30 @@ class TestBotBiblicoJP(unittest.TestCase):
         self.assertEqual(extract_verse(sample), "Salmos 23:1 - O Senhor é o meu pastor.")
         self.assertIn("Obrigado Deus", extract_prayer(sample))
 
+    def test_ai_client_3_layer_fallback(self) -> None:
+        from bot import ai_client
+
+        # Simula falha em todas as chaves externas -> deve cair na Camada 3 (contingência bíblica interna)
+        with patch.object(ai_client, "GEMINI_API_KEY", ""), patch.object(
+            ai_client, "GROQ_API_KEY", ""
+        ), patch.object(ai_client, "OPENROUTER_API_KEY", ""), patch.object(
+            ai_client, "OPENAI_API_KEY", ""
+        ):
+            txt = ai_client.generate_text("Perfil infantil Maria Luísa", "Tema: Coragem")
+            self.assertIn("1. 📌 Tema do dia", txt)
+            self.assertIn("8. 🙏 Oração curta", txt)
+            self.assertTrue(extract_verse(txt))
+            self.assertTrue(extract_prayer(txt))
+
+        # Priorização de modelos: estáveis antes de preview/exp
+        ordered = sorted(
+            ["gemini-omni-flash-preview", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemma-3-27b-it"],
+            key=ai_client._model_priority,
+        )
+        self.assertEqual(ordered[0], "gemini-2.5-flash-lite")
+        self.assertEqual(ordered[1], "gemini-2.5-flash")
+        self.assertEqual(ordered[-1], "gemini-omni-flash-preview")
+
 
 if __name__ == "__main__":
     unittest.main()

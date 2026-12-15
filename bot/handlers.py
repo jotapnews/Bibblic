@@ -140,11 +140,14 @@ def handle_update(api: TelegramAPI, memory: BotMemory, update: dict) -> None:
     try:
         _dispatch_command(api, memory, cmd, args, chat_id, chat_type, thread_id)
     except Exception as exc:
-        logger.exception("Erro ao processar /%s", cmd)
+        logger.exception("Erro ao processar /%s: %s", cmd, exc)
         try:
             api.send_message(
                 chat_id=chat_id,
-                text=f"⚠️ Ocorreu um erro ao executar /{cmd}: {exc}",
+                text=(
+                    f"⚠️ Tive uma instabilidade temporária ao processar /{cmd}. "
+                    "Tente novamente em alguns instantes — os detalhes técnicos ficaram registrados nos logs."
+                ),
                 message_thread_id=thread_id,
             )
         except Exception:
