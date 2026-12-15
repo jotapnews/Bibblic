@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Local secrets (NUNCA subir pro GitHub!)
+.env
+.env.local
+
+# Temporary generated audio files
+tmp_audio/
+*.mp3
+*.ogg
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
