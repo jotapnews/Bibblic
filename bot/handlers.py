@@ -147,8 +147,8 @@ def handle_update(api: TelegramAPI, memory: BotMemory, update: dict) -> None:
                 text=f"⚠️ Ocorreu um erro ao executar /{cmd}: {exc}",
                 message_thread_id=thread_id,
             )
-        except TelegramAPIError:
-            pass
+        except Exception:
+            logger.warning("Não foi possível enviar mensagem de erro ao chat %s", chat_id)
 
 
 def _dispatch_command(

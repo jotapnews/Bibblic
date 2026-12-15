@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from pathlib import Path
 from typing import Any
 
@@ -28,10 +29,23 @@ class TelegramAPI:
 
     def _call(self, method: str, payload: dict[str, Any] | None = None, files: Any = None) -> Any:
         url = f"{self.base_url}/{method}"
-        if files:
-            resp = requests.post(url, data=payload or {}, files=files, timeout=90)
+        last_exc: Exception | None = None
+        for attempt in range(3):
+            try:
+                if files:
+                    resp = requests.post(url, data=payload or {}, files=files, timeout=90)
+                else:
+                    resp = requests.post(url, json=payload or {}, timeout=45)
+                break
+            except requests.RequestException as exc:
+                last_exc = exc
+                if attempt < 2 and not files:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                raise TelegramAPIError(f"{method} erro de conexão: {exc}") from exc
         else:
-            resp = requests.post(url, json=payload or {}, timeout=45)
+            raise TelegramAPIError(f"{method} erro de conexão: {last_exc}")
+
         try:
             data = resp.json()
         except ValueError as exc:

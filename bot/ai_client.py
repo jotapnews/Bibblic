@@ -21,9 +21,48 @@ class AIClientError(RuntimeError):
     """Erro ao chamar provedor de IA."""
 
 
+def _discover_gemini_models() -> list[str]:
+    """Consulta a API do Gemini para descobrir os modelos disponíveis na conta."""
+    url = f"https://generativelanguage.googleapis.com/v1beta/models?key={GEMINI_API_KEY}"
+    try:
+        resp = requests.get(url, timeout=30)
+        if resp.status_code != 200:
+            logger.warning("ListModels Gemini HTTP %s: %s", resp.status_code, resp.text[:300])
+            return []
+        data = resp.json()
+        flash_models: list[str] = []
+        other_models: list[str] = []
+        for item in data.get("models", []):
+            methods = item.get("supportedGenerationMethods", [])
+            if "generateContent" not in methods:
+                continue
+            name = item.get("name", "")
+            if name.startswith("models/"):
+                name = name[len("models/"):]
+            if not name or "embedding" in name or "tts" in name or "image" in name or "vision" in name:
+                continue
+            if "flash" in name.lower():
+                flash_models.append(name)
+            elif "gemini" in name.lower():
+                other_models.append(name)
+        discovered = list(reversed(flash_models)) + list(reversed(other_models))
+        if discovered:
+            logger.info("Modelos Gemini descobertos na conta: %s", ", ".join(discovered[:8]))
+        return discovered[:8]
+    except Exception as exc:
+        logger.warning("Falha ao listar modelos Gemini: %s", exc)
+        return []
+
+
 def _call_gemini(system_prompt: str, user_prompt: str) -> str:
-    models_to_try = []
-    for m in (GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"):
+    models_to_try: list[str] = []
+    for m in (
+        GEMINI_MODEL,
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.0-flash",
+        "gemini-2.0-flash-lite",
+    ):
         if m and m not in models_to_try:
             models_to_try.append(m)
 
@@ -36,28 +75,46 @@ def _call_gemini(system_prompt: str, user_prompt: str) -> str:
         },
     }
 
+    tried: set[str] = set()
     last_err = ""
-    for model in models_to_try:
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{model}:generateContent?key={GEMINI_API_KEY}"
-        )
-        resp = requests.post(url, json=payload, timeout=90)
-        if resp.status_code == 404:
-            last_err = f"Modelo {model} retornou HTTP 404"
-            logger.warning("%s — tentando próximo modelo Gemini...", last_err)
-            continue
-        if resp.status_code != 200:
-            raise AIClientError(f"Gemini ({model}) HTTP {resp.status_code}: {resp.text[:300]}")
-        data = resp.json()
-        try:
-            parts = data["candidates"][0]["content"]["parts"]
-            text = "".join(p.get("text", "") for p in parts).strip()
-            if not text:
-                raise ValueError("Resposta vazia do Gemini")
-            return text
-        except (KeyError, IndexError, ValueError) as exc:
-            raise AIClientError(f"Erro ao interpretar resposta do Gemini: {exc}") from exc
+
+    def try_models(candidates: list[str]) -> str | None:
+        nonlocal last_err
+        for model in candidates:
+            if not model or model in tried:
+                continue
+            tried.add(model)
+            url = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{model}:generateContent?key={GEMINI_API_KEY}"
+            )
+            resp = requests.post(url, json=payload, timeout=90)
+            if resp.status_code == 404:
+                last_err = f"Modelo {model} HTTP 404: {resp.text[:200]}"
+                logger.warning("%s", last_err)
+                continue
+            if resp.status_code != 200:
+                raise AIClientError(f"Gemini ({model}) HTTP {resp.status_code}: {resp.text[:300]}")
+            data = resp.json()
+            try:
+                parts = data["candidates"][0]["content"]["parts"]
+                text = "".join(p.get("text", "") for p in parts).strip()
+                if not text:
+                    raise ValueError("Resposta vazia do Gemini")
+                return text
+            except (KeyError, IndexError, ValueError) as exc:
+                raise AIClientError(f"Erro ao interpretar resposta do Gemini: {exc}") from exc
+        return None
+
+    result = try_models(models_to_try)
+    if result is not None:
+        return result
+
+    # Fallback dinâmico: consulta quais modelos existem nessa conta Gemini
+    discovered = _discover_gemini_models()
+    result = try_models(discovered)
+    if result is not None:
+        return result
 
     raise AIClientError(f"Nenhum modelo Gemini respondeu: {last_err}")
 
