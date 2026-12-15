@@ -1,5 +1,5 @@
 {
-  "last_update_id": 29191806,
+  "last_update_id": 29191809,
   "counter": 2,
   "entries": [
     {
@@ -31,7 +31,9 @@
       "prayer": ""
     }
   ],
-  "favorites": [],
+  "favorites": [
+    2
+  ],
   "characters_studied": [
     "Timóteo"
   ],
