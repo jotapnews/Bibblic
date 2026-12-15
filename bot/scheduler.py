@@ -45,7 +45,7 @@ DAILY_SLOTS: list[ScheduleSlot] = [
 ]
 
 # Janela de tolerância (em minutos) caso o GitHub Actions atrase o cron
-GRACE_WINDOW_MINUTES = 55
+GRACE_WINDOW_MINUTES = 120
 
 
 def _run_slot(api: TelegramAPI, memory: BotMemory, slot: ScheduleSlot) -> bool:

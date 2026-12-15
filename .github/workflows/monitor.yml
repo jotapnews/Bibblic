@@ -2,8 +2,17 @@ name: Bot Bíblico JP (Monitor + Agendador)
 
 on:
   schedule:
-    # Acorda a cada 5 minutos na nuvem: processa comandos e dispara horários de Brasília
-    - cron: "*/5 * * * *"
+    # Polling a cada 10 minutos (mais confiável no GitHub Actions que */5)
+    - cron: "*/10 * * * *"
+    # Crons dedicados nos horários exatos de Brasília (UTC = BRT + 3h)
+    - cron: "0 10 * * *"
+    - cron: "15 10 * * *"
+    - cron: "0 17 * * *"
+    - cron: "15 17 * * *"
+    - cron: "50 0 * * *"
+    - cron: "55 0 * * *"
+    - cron: "0 2 * * *"
+    - cron: "0 22 * * 0"
   workflow_dispatch:
     inputs:
       force_slot:
