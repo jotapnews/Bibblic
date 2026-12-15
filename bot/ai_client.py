@@ -58,10 +58,11 @@ def _call_gemini(system_prompt: str, user_prompt: str) -> str:
     models_to_try: list[str] = []
     for m in (
         GEMINI_MODEL,
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
-        "gemini-2.0-flash",
-        "gemini-2.0-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-3.6-flash",
+        "gemini-3.7-flash",
+        "gemini-3.8-flash",
     ):
         if m and m not in models_to_try:
             models_to_try.append(m)
@@ -88,10 +89,16 @@ def _call_gemini(system_prompt: str, user_prompt: str) -> str:
                 f"https://generativelanguage.googleapis.com/v1beta/models/"
                 f"{model}:generateContent?key={GEMINI_API_KEY}"
             )
-            resp = requests.post(url, json=payload, timeout=90)
-            if resp.status_code == 404:
-                last_err = f"Modelo {model} HTTP 404: {resp.text[:200]}"
-                logger.warning("%s", last_err)
+            try:
+                resp = requests.post(url, json=payload, timeout=45)
+            except requests.RequestException as exc:
+                last_err = f"Modelo {model} erro de rede/timeout: {exc}"
+                logger.warning("%s — tentando próximo modelo...", last_err)
+                continue
+
+            if resp.status_code in (404, 429, 500, 502, 503, 504):
+                last_err = f"Modelo {model} HTTP {resp.status_code}: {resp.text[:200]}"
+                logger.warning("%s — tentando próximo modelo...", last_err)
                 continue
             if resp.status_code != 200:
                 raise AIClientError(f"Gemini ({model}) HTTP {resp.status_code}: {resp.text[:300]}")
@@ -101,9 +108,12 @@ def _call_gemini(system_prompt: str, user_prompt: str) -> str:
                 text = "".join(p.get("text", "") for p in parts).strip()
                 if not text:
                     raise ValueError("Resposta vazia do Gemini")
+                logger.info("Gemini respondeu com sucesso usando modelo: %s", model)
                 return text
             except (KeyError, IndexError, ValueError) as exc:
-                raise AIClientError(f"Erro ao interpretar resposta do Gemini: {exc}") from exc
+                last_err = f"Modelo {model} resposta inválida: {exc}"
+                logger.warning("%s — tentando próximo modelo...", last_err)
+                continue
         return None
 
     result = try_models(models_to_try)
