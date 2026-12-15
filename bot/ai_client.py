@@ -22,10 +22,11 @@ class AIClientError(RuntimeError):
 
 
 def _call_gemini(system_prompt: str, user_prompt: str) -> str:
-    url = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
-    )
+    models_to_try = []
+    for m in (GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"):
+        if m and m not in models_to_try:
+            models_to_try.append(m)
+
     payload = {
         "system_instruction": {"parts": [{"text": system_prompt}]},
         "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
@@ -34,18 +35,31 @@ def _call_gemini(system_prompt: str, user_prompt: str) -> str:
             "maxOutputTokens": 2400,
         },
     }
-    resp = requests.post(url, json=payload, timeout=90)
-    if resp.status_code != 200:
-        raise AIClientError(f"Gemini HTTP {resp.status_code}: {resp.text[:300]}")
-    data = resp.json()
-    try:
-        parts = data["candidates"][0]["content"]["parts"]
-        text = "".join(p.get("text", "") for p in parts).strip()
-        if not text:
-            raise ValueError("Resposta vazia do Gemini")
-        return text
-    except (KeyError, IndexError, ValueError) as exc:
-        raise AIClientError(f"Erro ao interpretar resposta do Gemini: {exc}") from exc
+
+    last_err = ""
+    for model in models_to_try:
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model}:generateContent?key={GEMINI_API_KEY}"
+        )
+        resp = requests.post(url, json=payload, timeout=90)
+        if resp.status_code == 404:
+            last_err = f"Modelo {model} retornou HTTP 404"
+            logger.warning("%s — tentando próximo modelo Gemini...", last_err)
+            continue
+        if resp.status_code != 200:
+            raise AIClientError(f"Gemini ({model}) HTTP {resp.status_code}: {resp.text[:300]}")
+        data = resp.json()
+        try:
+            parts = data["candidates"][0]["content"]["parts"]
+            text = "".join(p.get("text", "") for p in parts).strip()
+            if not text:
+                raise ValueError("Resposta vazia do Gemini")
+            return text
+        except (KeyError, IndexError, ValueError) as exc:
+            raise AIClientError(f"Erro ao interpretar resposta do Gemini: {exc}") from exc
+
+    raise AIClientError(f"Nenhum modelo Gemini respondeu: {last_err}")
 
 
 def _call_openai_compatible(

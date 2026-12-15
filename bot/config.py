@@ -20,16 +20,16 @@ TMP_AUDIO_DIR = ROOT_DIR / "tmp_audio"
 
 TIMEZONE = ZoneInfo("America/Sao_Paulo")
 
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip()
-GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip()
+TELEGRAM_BOT_TOKEN = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
+GEMINI_API_KEY = (os.getenv("GEMINI_API_KEY") or "").strip()
+GEMINI_MODEL = (os.getenv("GEMINI_MODEL") or "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+OPENAI_API_KEY = (os.getenv("OPENAI_API_KEY") or "").strip()
+OPENAI_MODEL = (os.getenv("OPENAI_MODEL") or "gpt-4o-mini").strip() or "gpt-4o-mini"
+GROQ_API_KEY = (os.getenv("GROQ_API_KEY") or "").strip()
+GROQ_MODEL = (os.getenv("GROQ_MODEL") or "llama-3.3-70b-versatile").strip() or "llama-3.3-70b-versatile"
 
-ENV_GROUP_ID = os.getenv("TELEGRAM_GROUP_ID", "").strip()
-ENV_JEFF_CHAT_ID = os.getenv("TELEGRAM_JEFF_CHAT_ID", "").strip()
+ENV_GROUP_ID = (os.getenv("TELEGRAM_GROUP_ID") or "").strip()
+ENV_JEFF_CHAT_ID = (os.getenv("TELEGRAM_JEFF_CHAT_ID") or "").strip()
 
 
 def now_brt() -> datetime:
