@@ -328,8 +328,64 @@ _FALLBACK_DEVOCIONAIS: dict[str, list[dict[str, str]]] = {
 }
 
 
-def _local_biblical_fallback(system_prompt: str, user_prompt: str) -> str:
-    """Gera um devocional bíblico real e completo offline se todas as APIs de IA falharem."""
+# ---------------------------------------------------------------------------
+# Camada 3: Busca bíblica ao vivo na internet SEM CHAVE (bolls.life — Bíblia ARA)
+# Camada 4: Contingência bíblica interna 100% offline
+# ---------------------------------------------------------------------------
+_LIVROS_BIBLIA_PT: dict[int, str] = {
+    1: "Gênesis", 2: "Êxodo", 3: "Levítico", 4: "Números", 5: "Deuteronômio",
+    6: "Josué", 7: "Juízes", 8: "Rute", 9: "1 Samuel", 10: "2 Samuel",
+    11: "1 Reis", 12: "2 Reis", 13: "1 Crônicas", 14: "2 Crônicas", 15: "Esdras",
+    16: "Neemias", 17: "Ester", 18: "Jó", 19: "Salmos", 20: "Provérbios",
+    21: "Eclesiastes", 22: "Cantares", 23: "Isaías", 24: "Jeremias", 25: "Lamentações",
+    26: "Ezequiel", 27: "Daniel", 28: "Oséias", 29: "Joel", 30: "Amós",
+    31: "Obadias", 32: "Jonas", 33: "Miquéias", 34: "Naum", 35: "Habacuque",
+    36: "Sofonias", 37: "Ageu", 38: "Zacarias", 39: "Malaquias", 40: "Mateus",
+    41: "Marcos", 42: "Lucas", 43: "João", 44: "Atos", 45: "Romanos",
+    46: "1 Coríntios", 47: "2 Coríntios", 48: "Gálatas", 49: "Efésios", 50: "Filipenses",
+    51: "Colossenses", 52: "1 Tessalonicenses", 53: "2 Tessalonicenses", 54: "1 Timóteo",
+    55: "2 Timóteo", 56: "Tito", 57: "Filemom", 58: "Hebreus", 59: "Tiago",
+    60: "1 Pedro", 61: "2 Pedro", 62: "1 João", 63: "2 João", 64: "3 João",
+    65: "Judas", 66: "Apocalipse",
+}
+
+
+def _fetch_live_bible_verse(tema: str) -> str | None:
+    """Busca um versículo real em português (ARA) na internet sem precisar de chave de API."""
+    palavras = [p for p in re.findall(r"[A-Za-zÀ-ú]{4,}", tema or "") if p.lower() not in ("sobre", "para", "como", "tema", "vida", "deus")]
+    query = palavras[0] if palavras else ""
+    try:
+        if query:
+            resp = requests.get(
+                "https://bolls.life/find/ARA/",
+                params={"search": query},
+                timeout=15,
+            )
+            if resp.status_code == 200:
+                resultados = resp.json() or []
+                bons = [
+                    r for r in resultados
+                    if isinstance(r, dict) and 35 <= len(str(r.get("text", ""))) <= 260
+                ]
+                if bons:
+                    v = random.choice(bons[:20])
+                    livro = _LIVROS_BIBLIA_PT.get(int(v.get("book", 0)), "Bíblia")
+                    texto = re.sub(r"<[^>]+>", "", str(v.get("text", ""))).strip()
+                    return f"{livro} {v.get('chapter')}:{v.get('verse')} - {texto}"
+        resp = requests.get("https://bolls.life/get-random-verse/ARA/", timeout=15)
+        if resp.status_code == 200:
+            v = resp.json() or {}
+            livro = _LIVROS_BIBLIA_PT.get(int(v.get("book", 0)), "Bíblia")
+            texto = re.sub(r"<[^>]+>", "", str(v.get("text", ""))).strip()
+            if texto:
+                return f"{livro} {v.get('chapter')}:{v.get('verse')} - {texto}"
+    except Exception as exc:
+        logger.warning("Busca bíblica ao vivo (bolls.life) indisponível: %s", exc)
+    return None
+
+
+def _local_biblical_fallback(system_prompt: str, user_prompt: str, try_live: bool = True) -> str:
+    """Gera um devocional bíblico real: busca versículo ao vivo na internet (sem chave) ou usa banco offline."""
     low = f"{system_prompt}\n{user_prompt}".lower()
     if "maria luísa" in low or "maria luisa" in low or "infantil" in low:
         bucket = "marialuisa"
@@ -342,13 +398,15 @@ def _local_biblical_fallback(system_prompt: str, user_prompt: str) -> str:
     m_tema = re.search(r"tema(?:\s+do\s+dia|\s+escolhido)?\s*[:\-]\s*([^\n]{3,70})", user_prompt, re.I)
     tema = m_tema.group(1).strip(" .\"'") if m_tema else item["tema"]
 
+    versiculo = _fetch_live_bible_verse(tema) if try_live else None
+    versiculo_final = versiculo or item["versiculo"]
+
     return (
         f"1. 📌 Tema do dia\n{tema}\n\n"
-        f"2. 📖 Versículo principal\n{item['versiculo']}\n\n"
+        f"2. 📖 Versículo principal\n{versiculo_final}\n\n"
         f"3. 💡 Reflexão prática\n{item['explicacao']}\n\n"
         f"4. ✅ Aplicação para hoje\n{item['acao']}\n\n"
-        f"8. 🙏 Oração curta\n{item['oracao']}\n\n"
-        "_(Modo contingência interno ativado — os servidores de IA estavam temporariamente sobrecarregados.)_"
+        f"8. 🙏 Oração curta\n{item['oracao']}"
     )
 
 
