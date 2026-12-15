@@ -58,10 +58,10 @@ def _call_gemini(system_prompt: str, user_prompt: str) -> str:
     models_to_try: list[str] = []
     for m in (
         GEMINI_MODEL,
-        "gemini-3.5-flash-lite",
-        "gemini-3.5-flash",
         "gemini-3.6-flash",
         "gemini-3.7-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
         "gemini-3.8-flash",
     ):
         if m and m not in models_to_try:
