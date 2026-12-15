@@ -22,6 +22,7 @@ on:
           - "2150_maira_marialuisa"
           - "2155_jeff_maira"
           - "2300_jeff_privado"
+          - "sunday_1900_resumo"
 
 permissions:
   contents: write

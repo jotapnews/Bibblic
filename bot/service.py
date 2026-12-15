@@ -16,17 +16,33 @@ from bot.topics import TOPICS_BY_KEY, build_hashtags, resolve_archive_topic_key
 logger = logging.getLogger(__name__)
 
 
-def make_action_buttons(entry_id: int, profile_key: str, topic_key: str) -> dict:
-    """Os 3 botões de velocidade abaixo de toda resposta."""
-    return {
-        "inline_keyboard": [
-            [
-                {"text": "🎧 Gerar Áudio", "callback_data": f"audio:{entry_id}"},
-                {"text": "🔁 Outro Tema", "callback_data": f"next:{profile_key}"},
-                {"text": "📁 Ver Playlist", "callback_data": f"playlist:{topic_key}"},
-            ]
+def make_action_buttons(
+    entry_id: int,
+    profile_key: str,
+    topic_key: str,
+    next_journey: tuple[str, str, int] | None = None,
+) -> dict:
+    """Botões de velocidade abaixo de toda resposta (+ Próximo Dia em jornadas)."""
+    rows: list[list[dict]] = []
+    if next_journey:
+        kind, subject, next_day = next_journey
+        # callback_data tem limite de 64 bytes no Telegram
+        cb_data = f"jnext:{kind}:{subject[:42]}"
+        rows.append([{"text": f"⏭️ Próximo Dia (Dia {next_day}/7)", "callback_data": cb_data}])
+
+    rows.append(
+        [
+            {"text": "🎧 Gerar Áudio", "callback_data": f"audio:{entry_id}"},
+            {"text": "⭐ Favoritar", "callback_data": f"fav:{entry_id}"},
         ]
-    }
+    )
+    rows.append(
+        [
+            {"text": "🔁 Outro Tema", "callback_data": f"next:{profile_key}"},
+            {"text": "📁 Ver Playlist", "callback_data": f"playlist:{topic_key}"},
+        ]
+    )
+    return {"inline_keyboard": rows}
 
 
 def format_entry_message(entry: dict) -> str:
@@ -53,6 +69,7 @@ def generate_and_deliver(
     target_thread_id: int | None = None,
     archive_to_group: bool = True,
     force_topic_key: str | None = None,
+    next_journey: tuple[str, str, int] | None = None,
 ) -> dict:
     """Gera o conteúdo com IA, registra na memória, envia ao destino e arquiva sem duplicação."""
     raw_text = generate_text(system_prompt, user_prompt)
@@ -69,7 +86,9 @@ def generate_and_deliver(
     )
 
     full_message = format_entry_message(entry)
-    buttons = make_action_buttons(entry["id"], profile_key, topic_key)
+    buttons = make_action_buttons(
+        entry["id"], profile_key, topic_key, next_journey=next_journey
+    )
 
     # 1. Envia resposta principal onde foi pedido (ou no Versículo do Dia / Privado)
     api.send_message(
@@ -151,6 +170,7 @@ def send_audio_for_entry(
     entry: dict,
     chat_id: int,
     thread_id: int | None = None,
+    archive_to_group: bool = True,
 ) -> None:
     """Gera o áudio MP3 com a voz do perfil, envia no chat atual e arquiva em 🎧 Áudios."""
     profile = get_profile(entry["profile"])
@@ -171,30 +191,52 @@ def send_audio_for_entry(
             message_thread_id=thread_id,
         )
 
-        # Arquiva 1 cópia no tópico 🎧 Áudios (sem duplicar se já estiver nele)
-        cfg = load_bot_config()
-        group_id = cfg.get("group_id")
-        audio_thread_id = cfg.get("topics", {}).get("audios")
-        if group_id and audio_thread_id and not (
-            group_id == chat_id and audio_thread_id == thread_id
-        ):
-            try:
-                api.send_audio(
-                    chat_id=group_id,
-                    audio_path=audio_path,
-                    title=title,
-                    performer=f"Bot Bíblico JP ({profile['name']})",
-                    caption=caption,
-                    message_thread_id=audio_thread_id,
-                )
-            except TelegramAPIError as exc:
-                logger.warning("Falha ao arquivar áudio no tópico 🎧 Áudios: %s", exc)
+        # Arquiva 1 cópia no tópico 🎧 Áudios (sem duplicar se já estiver nele, e respeitando privado das 23h)
+        if archive_to_group:
+            cfg = load_bot_config()
+            group_id = cfg.get("group_id")
+            audio_thread_id = cfg.get("topics", {}).get("audios")
+            if group_id and audio_thread_id and not (
+                group_id == chat_id and audio_thread_id == thread_id
+            ):
+                try:
+                    api.send_audio(
+                        chat_id=group_id,
+                        audio_path=audio_path,
+                        title=title,
+                        performer=f"Bot Bíblico JP ({profile['name']})",
+                        caption=caption,
+                        message_thread_id=audio_thread_id,
+                    )
+                except TelegramAPIError as exc:
+                    logger.warning("Falha ao arquivar áudio no tópico 🎧 Áudios: %s", exc)
     finally:
         if audio_path.exists():
             try:
                 audio_path.unlink()
             except OSError:
                 pass
+
+
+def archive_favorite_to_group(api: TelegramAPI, entry: dict) -> bool:
+    """Envia 1 cópia da mensagem favoritada para o tópico ⭐ Favoritos."""
+    cfg = load_bot_config()
+    group_id = cfg.get("group_id")
+    fav_thread_id = cfg.get("topics", {}).get("favoritos")
+    if not group_id or not fav_thread_id:
+        return False
+    buttons = make_action_buttons(entry["id"], entry["profile"], entry["topic_key"])
+    try:
+        api.send_message(
+            chat_id=group_id,
+            text="⭐ *FAVORITO DA FAMÍLIA*\n\n" + format_entry_message(entry),
+            message_thread_id=fav_thread_id,
+            reply_markup=buttons,
+        )
+        return True
+    except TelegramAPIError as exc:
+        logger.warning("Falha ao arquivar em ⭐ Favoritos: %s", exc)
+        return False
 
 
 def should_include_rare_challenge() -> bool:

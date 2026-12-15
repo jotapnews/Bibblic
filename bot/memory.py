@@ -29,6 +29,7 @@ class BotMemory:
             "last_update_id": 0,
             "counter": 0,
             "entries": [],
+            "favorites": [],
             "characters_studied": [],
             "hidden_questions_used": [],
             "journeys": {},
@@ -126,6 +127,40 @@ class BotMemory:
             "updated": now_brt().strftime("%Y-%m-%d"),
         }
         return next_day
+
+    def get_pending_auto_journeys(self) -> list[dict]:
+        """Retorna jornadas ativas (Dia 1..6) que ainda não avançaram hoje."""
+        today = now_brt().strftime("%Y-%m-%d")
+        pending = []
+        for j in self.data.get("journeys", {}).values():
+            if int(j.get("day", 0)) < 7 and j.get("updated", "") < today:
+                pending.append(j)
+        return pending
+
+    def add_favorite(self, entry_id: int) -> bool:
+        """Marca uma mensagem como favorita. Retorna True se era nova."""
+        favs = self.data.setdefault("favorites", [])
+        if int(entry_id) not in favs:
+            favs.append(int(entry_id))
+            return True
+        return False
+
+    def get_favorite_entries(self, limit: int = 10) -> list[dict]:
+        """Retorna as últimas N mensagens favoritadas."""
+        fav_ids = list(reversed(self.data.get("favorites", [])))
+        result = []
+        for fid in fav_ids:
+            entry = self.get_entry(fid)
+            if entry:
+                result.append(entry)
+            if len(result) >= limit:
+                break
+        return result
+
+    def get_entries_last_days(self, days: int = 7) -> list[dict]:
+        """Retorna todas as entradas dos últimos N dias para o Resumo Semanal."""
+        cutoff = (now_brt() - timedelta(days=days)).strftime("%Y-%m-%d")
+        return [e for e in self.data.get("entries", []) if e.get("iso_date", "") >= cutoff]
 
     def is_slot_sent_today(self, slot_id: str) -> bool:
         today = now_brt().strftime("%Y-%m-%d")

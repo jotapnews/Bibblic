@@ -13,6 +13,7 @@ from bot.handlers import _parse_command
 from bot.memory import BotMemory, extract_prayer, extract_verse
 from bot.profiles import PROFILES, get_profile
 from bot.scheduler import DAILY_SLOTS
+from bot.service import make_action_buttons
 from bot.telegram_api import split_text_for_telegram
 from bot.topics import TOPICS_SPEC, build_hashtags, resolve_archive_topic_key
 
@@ -25,10 +26,11 @@ class TestBotBiblicoJP(unittest.TestCase):
             self.assertEqual(len(themes), len(set(themes)), f"Tema duplicado em {key}")
             self.assertTrue(p["voice"].startswith("pt-BR-"))
 
-    def test_18_topics_unique(self) -> None:
-        self.assertEqual(len(TOPICS_SPEC), 18)
+    def test_19_topics_unique(self) -> None:
+        self.assertEqual(len(TOPICS_SPEC), 19)
         keys = [k for k, _ in TOPICS_SPEC]
         self.assertEqual(len(keys), len(set(keys)))
+        self.assertIn("favoritos", keys)
 
     def test_9_daily_slots_exact(self) -> None:
         times = [(s.hour, s.minute, s.slot_id) for s in DAILY_SLOTS]
@@ -89,9 +91,19 @@ class TestBotBiblicoJP(unittest.TestCase):
                 report = mem.build_history_report()
                 self.assertIn("Jeff", report)
                 self.assertIn("Disciplina", report)
+                self.assertTrue(mem.add_favorite(1))
+                self.assertFalse(mem.add_favorite(1))
+                self.assertEqual(len(mem.get_favorite_entries()), 1)
                 mem.save()
                 saved = json.loads(mem_file.read_text(encoding="utf-8"))
                 self.assertEqual(saved["counter"], 1)
+
+    def test_buttons_with_next_journey_and_weekly_prompt(self) -> None:
+        kb = make_action_buttons(1, "jeff", "personagens", next_journey=("conhecer", "José", 2))
+        self.assertEqual(len(kb["inline_keyboard"]), 3)
+        self.assertIn("Próximo Dia", kb["inline_keyboard"][0][0]["text"])
+        sys_p, usr_p = prompts.build_weekly_summary_prompt([])
+        self.assertIn("RESUMO SEMANAL", usr_p)
 
     def test_command_parser(self) -> None:
         self.assertEqual(_parse_command("/sermao@BotBiblicoJP prosperidade"), ("sermao", "prosperidade"))

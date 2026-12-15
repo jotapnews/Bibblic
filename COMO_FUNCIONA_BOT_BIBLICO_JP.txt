@@ -1,0 +1,207 @@
+====================================================================
+              GUIA COMPLETO - BOT BIBLICO JP (@biblicojp_bot)
+        100% NA NUVEM (TELEGRAM + GITHUB ACTIONS) - PC DESLIGADO
+====================================================================
+
+1. COMO O SISTEMA FUNCIONA
+--------------------------------------------------------------------
+- O bot roda 100% na nuvem pelo GitHub Actions (repositorio Bibblic).
+- Voce pode desligar o PC e o celular: ele acorda sozinho a cada
+  5 minutos, responde tudo que voce mandou no Telegram e dispara
+  todos os horarios automaticos do dia.
+- Suas chaves (Telegram e Gemini) estao escondidas com seguranca
+  nos Secrets do GitHub (ninguem consegue ver).
+- Tudo fica salvo e organizado DENTRO do proprio Telegram, em um
+  Grupo com Topicos (pastas da playlist). Nada fora do Telegram.
+
+
+2. ATIVACAO NO TELEGRAM (FAZER SO 1 VEZ)
+--------------------------------------------------------------------
+Passo A - Criar o Grupo com Topicos (Playlist):
+  1. Crie um Grupo no Telegram (ex: Familia Biblica JP).
+  2. Abra as configuracoes do grupo e ative "Topicos".
+  3. Adicione o bot @biblicojp_bot como ADMINISTRADOR do grupo
+     (deixe ativada a permissao "Gerenciar Topicos").
+  4. Envie no grupo o comando:
+     /criarplaylist
+  5. Em ate 5 minutos o bot cria sozinho todas as 19 pastas da
+     playlist com nome e emoji certinho.
+
+Passo B - Ativar a mensagem das 23h00 so pro Jeff:
+  1. Abra o chat PRIVADO com o @biblicojp_bot (t.me/biblicojp_bot).
+  2. Envie o comando:
+     /privado
+  3. Pronto! Todo dia as 23h00 a reflexao profunda vai so no seu
+     privado, nunca no grupo.
+
+
+3. AS 19 PASTAS (TOPICOS) DA PLAYLIST NO GRUPO
+--------------------------------------------------------------------
+TOPICOS FIXOS (AUTOMATICO):
+  - 📖 Versiculo do Dia (tudo que sai as 7h, 14h, 21h50 e 21h55)
+  - 🙏 Oracoes (todas as oracoes curtas extraidas pra achar rapido)
+  - 🎧 Audios (todos os audios gerados, prontos pra ouvir depois)
+  - ⭐ Favoritos (perolas favoritadas com 1 clique pela familia)
+
+TOPICOS POR TEMA (ARQUIVO ORGANIZADO):
+  - 💰 Prosperidade e Financas
+  - 🧠 Mentalidade e Evolucao Mental
+  - ✨ Evolucao da Alma e Espiritual
+  - ❤️ Amor, Carinho, Respeito, Bondade
+  - 🕊️ Fe, Humildade, Sabedoria
+  - 📚 Educacao e Crescimento
+  - 👨 Jeff - Homem
+  - 👩 Maira - Mulher
+  - 👧 Maria Luisa - Crianca
+  - 👑 Personagens - Quem Seguiu Jesus
+  - ❓ Perguntas que Ninguem Faz
+  - 🔍 Detalhes Pequenos da Biblia
+  - 🎤 Sermoes
+  - 🌙 Boa Noite / Bom Dia
+
+TOPICO ESPECIAL:
+  - 🔎 Pesquisar (onde voce manda suas perguntas e comandos)
+
+REGRA DE OURO PRA NAO BAGUNCAR:
+  Voce entra no topico "🔎 Pesquisar" e manda seu comando.
+  O bot responde ali na hora E ja arquiva 1 copia organizada na
+  pasta certa (com numero #001, data, nome e hashtags), alem de
+  guardar a oracao em "🙏 Oracoes".
+
+
+4. HORARIOS AUTOMATICOS TODO DIA (HORARIO DE BRASILIA)
+--------------------------------------------------------------------
+MANHA:
+  - 07h00 -> Jeff: Bom dia + versiculo do dia na roleta
+  - 07h05 -> Maira: Bom dia + versiculo do dia na roleta
+  - 07h10 -> Maria Luisa: Bom dia + historinha infantil
+
+TARDE:
+  - 14h00 -> Jeff: Mentalidade / Prosperidade / Sabedoria
+  - 14h05 -> Maira: Paz / Forca / Autoestima
+  - 14h10 -> Maria Luisa: Educacao / Amizade / Bondade
+
+NOITE:
+  - 21h50 -> Maira + Maria Luisa: Boa noite, gratidao, calma e
+             historinha doce de dormir + AUDIO AUTOMATICO
+  - 21h55 -> Jeff + Maira: Mensagem de casal / familia, amor,
+             respeito, gratidao pelo dia, perdao e paz no lar
+  - 23h00 -> SO JEFF (NO PRIVADO): Reflexao profunda de evolucao
+             mental, evolucao da alma e visao prospera + AUDIO AUTOMATICO
+
+EXTRA AUTOMATICO:
+  - 07h15 -> Se houver alguma /jornada ou /conhecer ativa de dias
+             anteriores, o bot avanca sozinho pro proximo dia!
+  - Domingo 19h00 -> Resumo Semanal da Familia JP (fechamento da semana)
+
+
+5. OS 3 PERFIS E O FORMATO LONGO (3 A 5 MINUTOS DE AUDIO)
+--------------------------------------------------------------------
+- JEFF (Homem): voz direta, papo reto, sem enrolacao. Voz masculina
+  calma no audio.
+- MAIRA (Mulher): voz acolhedora, de cuidado, forca e valor. Voz
+  feminina calma no audio.
+- MARIA LUISA (Crianca): 100% linguagem infantil, historinha,
+  exemplos de escola, casa e brinquedos. Nunca assusta, nunca
+  palavra dificil. Voz doce infantil no audio.
+
+TODA RESPOSTA SEGUE O FORMATO LONGO COMPLETO:
+  1. Tema do dia
+  2. Versiculo principal
+  3. O que estava acontecendo naquela epoca
+  4. Analogia pros dias de hoje (2026)
+  5. O que as pessoas nao fazem hoje, mas deveriam fazer
+  6. O que fazer na pratica (2 ou 3 coisas simples)
+  7. Conexao (so entra se um segundo versiculo ajudar de verdade)
+  8. Oracao curta (sempre no final)
+
+  * Desafio: so aparece quando voce pedir /desafio ou quando cair
+    no bonus raro da roleta (10% de chance).
+
+
+6. TODOS OS COMANDOS DO BOT (COM EXEMPLOS)
+--------------------------------------------------------------------
+ROLETA POR PERFIL:
+  /jeff                 -> Roleta automatica pro Jeff
+  /maira                -> Roleta automatica pra Maira
+  /marialuisa           -> Roleta automatica pra Maria Luisa
+
+ESTUDOS E PESQUISAS (USE NO TOPICO 🔎 PESQUISAR):
+  /sermao prosperidade  -> Sermao de 4 a 5 min (inicio, 3 pontos, apelo)
+  /personagem Davi      -> Historia completa, rotina, erros, acertos e
+                           o que copiar hoje (ex: Rute, Jose, Ester, Paulo)
+  /conhecer Jose        -> Estudo profundo de 7 dias do personagem
+                           (cada vez que manda, avanca Dia 1..7)
+  /jornada prosperidade -> Jornada de 7 dias no mesmo tema:
+                           Dia 1 o que e | Dia 2 o erro | Dia 3 o exemplo
+                           Dia 4 a mentalidade | Dia 5 a pratica
+                           Dia 6 a prova | Dia 7 a colheita
+  /pergunta Sua duvida  -> Pergunta livre pra Biblia
+                           Ex: /pergunta Por que Jesus parava pra orar?
+  /perguntaoculta       -> Pergunta que quase ninguem faz e evolui a mente
+  /detalhe              -> 1 versiculo famoso + 1 detalhe que 99% nao ve
+  /meconfronta          -> Pergunta direta que te obriga a pensar
+  /conexao Salmos 23    -> Mostra como 3 versiculos se ligam
+  /espelho              -> Puxao de orelha direto com amor
+  /bomdia               -> Mensagem leve pra comecar o dia
+  /boanoite             -> Mensagem calma de gratidao pra dormir
+  /desafio              -> Desafio pratico de 2 minutos
+
+AUDIO, PLAYLIST E MEMORIA:
+  /audio                -> Gera o audio MP3 da ultima mensagem
+                           (ou /audio 12 para o item #012)
+  /playlist             -> Mostra os ultimos 10 com botoes clicaveis
+  /playlist prosperidade-> Mostra os 10 ultimos de Prosperidade
+  /playlist jeff        -> Mostra os 10 ultimos do Jeff
+  /playlist marialuisa  -> Mostra os 10 ultimos da Maria Luisa
+  /favoritos            -> Mostra todas as mensagens favoritadas
+  /resumo               -> Gera o Resumo Semanal da Familia na hora
+  /historico            -> Mostra quantas mensagens cada um recebeu,
+                           o ultimo tema e quais temas ainda faltam
+
+CONFIGURACAO:
+  /criarplaylist        -> Cria as 19 pastas (Topicos) no grupo
+  /privado              -> Registra o privado do Jeff pras 23h00
+  /ajuda                -> Mostra o resumo rapido dos comandos
+
+
+7. BOTOES RAPIDOS (SEM PRECISAR DIGITAR)
+--------------------------------------------------------------------
+Embaixo de TODA resposta do bot aparecem botoes rapidos:
+  [ 🎧 Gerar Audio ]   [ ⭐ Favoritar ]
+  [ 🔁 Outro Tema ]    [ 📁 Ver Playlist ]
+
+E nas jornadas (/jornada e /conhecer), aparece tambem no topo:
+  [ ⏭️ Proximo Dia (Dia 2/7) ] -> pode maratonar tudo no mesmo dia
+  ou parar quando quiser que ele lembra onde parou!
+
+- Clicou em "Gerar Audio": ele cria o MP3 com a voz calma daquela
+  pessoa, manda no chat e arquiva em "🎧 Audios".
+- Clicou em "Outro Tema": ele ja sorteia outro tema inedito.
+- Clicou em "Ver Playlist": mostra os ultimos itens com botoes
+  #001, #002, #003... clicaveis para reler completo na hora.
+
+
+8. MEMORIA METODICA (NUNCA REPETE)
+--------------------------------------------------------------------
+- Toda mensagem recebe numero sequencial: #001, #002, #003...
+- O bot nunca repete o tema que saiu ontem nem repete o mesmo tema
+  para a mesma pessoa em menos de 7 dias.
+- Ele lembra quais personagens ja foram estudados e quais perguntas
+  ocultas ja foram feitas.
+- Tudo fica salvo automaticamente em data/memory.json no GitHub.
+
+
+9. DICA: COMO TESTAR NA HORA SEM ESPERAR 5 MINUTOS
+--------------------------------------------------------------------
+Como o GitHub Actions acorda de 5 em 5 minutos, se voce mandar um
+comando no Telegram e quiser a resposta na mesma hora:
+  1. Abra: https://github.com/jotapnews/Bibblic/actions
+  2. Clique em "Bot Biblico JP (Monitor + Agendador)"
+  3. Clique em "Run workflow" (voce pode ate escolher um horario
+     especifico na caixinha para testar, ex: 0700_jeff ou
+     2300_jeff_privado).
+
+====================================================================
+                 Tudo pronto. Que abencoe muito a familia!
+====================================================================

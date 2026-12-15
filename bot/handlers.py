@@ -10,6 +10,7 @@ from bot.config import load_bot_config, save_bot_config
 from bot.memory import BotMemory
 from bot.profiles import get_profile
 from bot.service import (
+    archive_favorite_to_group,
     format_entry_message,
     format_playlist_response,
     generate_and_deliver,
@@ -41,6 +42,8 @@ BOT_COMMANDS_MENU = [
     {"command": "desafio", "description": "Desafio prático de 2 minutos"},
     {"command": "audio", "description": "Gera áudio da última mensagem"},
     {"command": "playlist", "description": "Ver playlist (ex: /playlist prosperidade)"},
+    {"command": "favoritos", "description": "Ver mensagens favoritadas da família"},
+    {"command": "resumo", "description": "Resumo da semana da família"},
     {"command": "historico", "description": "Ver o que já foi visto e o que falta"},
     {"command": "criarplaylist", "description": "Cria todas as pastas (Tópicos) no grupo"},
     {"command": "privado", "description": "Registra o privado do Jeff pras 23h00"},
@@ -69,6 +72,8 @@ HELP_TEXT = """📖 *Bot Bíblico JP — Guia Rápido*
 *Áudio, Memória e Organização:*
 • /audio — Áudio calmo da última mensagem (voz própria por perfil)
 • /playlist [filtro] — Últimos 10 (ex: `/playlist prosperidade`, `/playlist jeff`)
+• /favoritos — Mensagens favoritadas da família
+• /resumo — Resumo dos últimos 7 dias da família
 • /historico — Contagem por pessoa, último tema e o que falta
 
 *Configuração Inicial (1 vez só):*
@@ -196,6 +201,31 @@ def _dispatch_command(
         )
         return
 
+    if cmd == "favoritos":
+        entries = memory.get_favorite_entries(limit=10)
+        text, kb = format_playlist_response(entries, "⭐ Favoritos")
+        api.send_message(
+            chat_id, text, message_thread_id=thread_id, reply_markup=kb, parse_mode="Markdown"
+        )
+        return
+
+    if cmd == "resumo":
+        entries = memory.get_entries_last_days(days=7)
+        sys_p, usr_p = prompts.build_weekly_summary_prompt(entries)
+        generate_and_deliver(
+            api=api,
+            memory=memory,
+            system_prompt=sys_p,
+            user_prompt=usr_p,
+            profile_key="jeff_maira",
+            mode="resumo",
+            theme="Resumo Semanal da Família JP",
+            target_chat_id=chat_id,
+            target_thread_id=thread_id,
+            force_topic_key="versiculo_dia",
+        )
+        return
+
     if cmd == "audio":
         entry = None
         if args.strip().lstrip("#").isdigit():
@@ -275,6 +305,7 @@ def _dispatch_command(
         day = memory.next_journey_day("conhecer", char_name)
         memory.mark_character_studied(char_name)
         sys_p, usr_p = prompts.build_conhecer_prompt(char_name, day, profile_key)
+        next_j = ("conhecer", char_name, day + 1) if day < 7 else None
         generate_and_deliver(
             api=api,
             memory=memory,
@@ -286,6 +317,7 @@ def _dispatch_command(
             target_chat_id=chat_id,
             target_thread_id=thread_id,
             force_topic_key="personagens",
+            next_journey=next_j,
         )
         return
 
@@ -295,6 +327,7 @@ def _dispatch_command(
         subject = subject or memory.pick_theme(profile_key)
         day = memory.next_journey_day("jornada", subject)
         sys_p, usr_p = prompts.build_journey_prompt(subject, day, profile_key)
+        next_j = ("jornada", subject, day + 1) if day < 7 else None
         generate_and_deliver(
             api=api,
             memory=memory,
@@ -305,6 +338,7 @@ def _dispatch_command(
             theme=f"Jornada {subject} (Dia {day}/7)",
             target_chat_id=chat_id,
             target_thread_id=thread_id,
+            next_journey=next_j,
         )
         return
 
@@ -531,6 +565,50 @@ def _handle_callback(api: TelegramAPI, memory: BotMemory, callback: dict) -> Non
         api.answer_callback_query(cb_id, "🎧 Gerando áudio com voz calma...")
         send_audio_for_entry(api=api, entry=entry, chat_id=chat_id, thread_id=thread_id)
         return
+
+    if data.startswith("fav:"):
+        entry_id = int(data.split(":")[1])
+        entry = memory.get_entry(entry_id)
+        if not entry:
+            api.answer_callback_query(cb_id, "Mensagem não encontrada.")
+            return
+        is_new = memory.add_favorite(entry_id)
+        if is_new:
+            archive_favorite_to_group(api, entry)
+            api.answer_callback_query(cb_id, f"⭐ #{entry_id:03d} salvo em Favoritos!")
+        else:
+            api.answer_callback_query(cb_id, f"⭐ #{entry_id:03d} já está nos Favoritos!")
+        return
+
+    if data.startswith("jnext:"):
+        parts = data.split(":", 2)
+        if len(parts) == 3:
+            kind, subject = parts[1], parts[2]
+            day = memory.next_journey_day(kind, subject)
+            api.answer_callback_query(cb_id, f"⏭️ Abrindo Dia {day}/7 de {subject}...")
+            next_j = (kind, subject, day + 1) if day < 7 else None
+            if kind == "conhecer":
+                sys_p, usr_p = prompts.build_conhecer_prompt(subject, day, "jeff")
+                force_t = "personagens"
+                theme_label = f"Conhecer {subject} (Dia {day}/7)"
+            else:
+                sys_p, usr_p = prompts.build_journey_prompt(subject, day, "jeff")
+                force_t = None
+                theme_label = f"Jornada {subject} (Dia {day}/7)"
+            generate_and_deliver(
+                api=api,
+                memory=memory,
+                system_prompt=sys_p,
+                user_prompt=usr_p,
+                profile_key="jeff",
+                mode=kind,
+                theme=theme_label,
+                target_chat_id=chat_id,
+                target_thread_id=thread_id,
+                force_topic_key=force_t,
+                next_journey=next_j,
+            )
+            return
 
     if data.startswith("next:"):
         profile_key = data.split(":")[1]

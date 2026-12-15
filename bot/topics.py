@@ -11,6 +11,7 @@ TOPICS_SPEC: list[tuple[str, str]] = [
     ("versiculo_dia", "📖 Versículo do Dia"),
     ("oracoes", "🙏 Orações"),
     ("audios", "🎧 Áudios"),
+    ("favoritos", "⭐ Favoritos"),
     # TÓPICOS POR TEMA - PESQUISA
     ("prosperidade", "💰 Prosperidade e Finanças"),
     ("mentalidade", "🧠 Mentalidade e Evolução Mental"),

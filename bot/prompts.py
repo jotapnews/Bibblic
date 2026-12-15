@@ -293,3 +293,36 @@ def build_challenge_prompt(profile_key: str = "jeff") -> tuple[str, str]:
         "5. 🙏 Oração relâmpago (2 linhas)"
     )
     return system, user
+
+
+def build_weekly_summary_prompt(entries: list[dict]) -> tuple[str, str]:
+    """Prompt para o Resumo Semanal de Domingo às 19h (e comando /resumo)."""
+    system = (
+        "Você é o mentor bíblico oficial da família JP (Jeff, Maíra e Maria Luísa). "
+        "Escreva um fechamento de domingo à noite caloroso, sábio, inspirador e unido para toda a família."
+    )
+    if entries:
+        bullet_lines = []
+        for e in entries[-30:]:
+            verse_part = f" — {e['verse']}" if e.get("verse") else ""
+            bullet_lines.append(
+                f"- {e['date']} | {get_profile(e['profile'])['name']} | {e['theme']}{verse_part}"
+            )
+        week_log = "\n".join(bullet_lines)
+    else:
+        week_log = "Primeira semana iniciando agora! Faça um resumo motivador de boas-vindas."
+
+    user = (
+        "Faça o RESUMO SEMANAL DA FAMÍLIA JP (3 a 4 minutos de áudio, ~550 a 700 palavras) "
+        "com base no que foi estudado nos últimos 7 dias:\n\n"
+        f"{week_log}\n\n"
+        "Estrutura obrigatória:\n"
+        "1. 🗓️ Resumo da Semana da Família JP\n"
+        "2. 👨 O que marcou a semana do Jeff (destaques e direção prática)\n"
+        "3. 👩 O que marcou a semana da Maíra (paz, força e cuidado)\n"
+        "4. 👧 O que marcou a semana da Maria Luísa (em linguagem doce e simples)\n"
+        "5. 📖 Versículo-âncora para a nova semana que começa amanhã\n"
+        "6. 🎯 1 foco simples de família para a semana\n"
+        "7. 🙏 Oração de bênção pela família para a nova semana"
+    )
+    return system, user

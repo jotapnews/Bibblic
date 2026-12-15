@@ -9,7 +9,11 @@ from bot import prompts
 from bot.config import load_bot_config, now_brt
 from bot.memory import BotMemory
 from bot.profiles import get_profile
-from bot.service import generate_and_deliver, should_include_rare_challenge
+from bot.service import (
+    generate_and_deliver,
+    send_audio_for_entry,
+    should_include_rare_challenge,
+)
 from bot.telegram_api import TelegramAPI
 
 logger = logging.getLogger(__name__)
@@ -69,7 +73,7 @@ def _run_slot(api: TelegramAPI, memory: BotMemory, slot: ScheduleSlot) -> bool:
                 "Mensagem mais profunda de evolução mental, evolução da alma, visão próspera e reflexão do dia."
             ),
         )
-        generate_and_deliver(
+        entry = generate_and_deliver(
             api=api,
             memory=memory,
             system_prompt=sys_p,
@@ -81,6 +85,17 @@ def _run_slot(api: TelegramAPI, memory: BotMemory, slot: ScheduleSlot) -> bool:
             target_thread_id=None,
             archive_to_group=False,  # Regra travada: 23h NÃO vai pro grupo, só privado!
         )
+        # Áudio automático na hora de dormir (23h00 só no privado do Jeff)
+        try:
+            send_audio_for_entry(
+                api=api,
+                entry=entry,
+                chat_id=jeff_private_id,
+                thread_id=None,
+                archive_to_group=False,
+            )
+        except Exception:
+            logger.exception("Falha ao enviar áudio automático das 23h00")
         return True
 
     # Demais horários vão pro Grupo (tópico 📖 Versículo do Dia) e arquivam no tema certo
@@ -121,7 +136,7 @@ def _run_slot(api: TelegramAPI, memory: BotMemory, slot: ScheduleSlot) -> bool:
     else:
         return False
 
-    generate_and_deliver(
+    entry = generate_and_deliver(
         api=api,
         memory=memory,
         system_prompt=sys_p,
@@ -134,6 +149,88 @@ def _run_slot(api: TelegramAPI, memory: BotMemory, slot: ScheduleSlot) -> bool:
         archive_to_group=True,
         force_topic_key=force_topic,
     )
+    # Áudio automático na historinha de dormir das 21h50 (Maíra + Maria Luísa)
+    if slot.kind == "night_mom_daughter":
+        try:
+            send_audio_for_entry(
+                api=api,
+                entry=entry,
+                chat_id=group_id,
+                thread_id=versiculo_thread_id,
+                archive_to_group=True,
+            )
+        except Exception:
+            logger.exception("Falha ao enviar áudio automático das 21h50")
+    return True
+
+
+def _run_active_journeys_auto(api: TelegramAPI, memory: BotMemory) -> int:
+    """Avança automaticamente 1 dia das jornadas ativas (/jornada ou /conhecer) às 07h15."""
+    cfg = load_bot_config()
+    group_id = cfg.get("group_id")
+    if not group_id:
+        return 0
+    versiculo_thread_id = cfg.get("topics", {}).get("versiculo_dia")
+    pending = memory.get_pending_auto_journeys()
+    sent = 0
+    for j in pending:
+        kind = j.get("kind", "jornada")
+        subject = j.get("subject", "")
+        if not subject:
+            continue
+        day = memory.next_journey_day(kind, subject)
+        next_j = (kind, subject, day + 1) if day < 7 else None
+        if kind == "conhecer":
+            sys_p, usr_p = prompts.build_conhecer_prompt(subject, day, "jeff")
+            force_t = "personagens"
+            theme_label = f"Conhecer {subject} (Dia {day}/7)"
+        else:
+            sys_p, usr_p = prompts.build_journey_prompt(subject, day, "jeff")
+            force_t = None
+            theme_label = f"Jornada {subject} (Dia {day}/7)"
+        try:
+            generate_and_deliver(
+                api=api,
+                memory=memory,
+                system_prompt=sys_p,
+                user_prompt=usr_p,
+                profile_key="jeff",
+                mode=kind,
+                theme=theme_label,
+                target_chat_id=group_id,
+                target_thread_id=versiculo_thread_id,
+                archive_to_group=True,
+                force_topic_key=force_t,
+                next_journey=next_j,
+            )
+            sent += 1
+        except Exception:
+            logger.exception("Falha ao avançar jornada automática %s:%s", kind, subject)
+    return sent
+
+
+def _run_weekly_summary(api: TelegramAPI, memory: BotMemory) -> bool:
+    """Resumo Semanal da Família JP — todo domingo às 19h00."""
+    cfg = load_bot_config()
+    group_id = cfg.get("group_id")
+    if not group_id:
+        return False
+    versiculo_thread_id = cfg.get("topics", {}).get("versiculo_dia")
+    entries = memory.get_entries_last_days(days=7)
+    sys_p, usr_p = prompts.build_weekly_summary_prompt(entries)
+    generate_and_deliver(
+        api=api,
+        memory=memory,
+        system_prompt=sys_p,
+        user_prompt=usr_p,
+        profile_key="jeff_maira",
+        mode="resumo",
+        theme="Resumo Semanal da Família JP",
+        target_chat_id=group_id,
+        target_thread_id=versiculo_thread_id,
+        archive_to_group=False,
+        force_topic_key="versiculo_dia",
+    )
     return True
 
 
@@ -142,6 +239,11 @@ def run_due_schedules(api: TelegramAPI, memory: BotMemory, force_slot_id: str = 
     sent_count = 0
 
     if force_slot_id:
+        if force_slot_id == "sunday_1900_resumo":
+            if _run_weekly_summary(api, memory):
+                memory.mark_slot_sent_today("sunday_1900_resumo")
+                return 1
+            return 0
         for slot in DAILY_SLOTS:
             if slot.slot_id == force_slot_id:
                 logger.info("Disparando slot manual: %s", slot.slot_id)
@@ -172,5 +274,28 @@ def run_due_schedules(api: TelegramAPI, memory: BotMemory, force_slot_id: str = 
                     sent_count += 1
             except Exception:
                 logger.exception("Falha ao executar agendamento %s", slot.slot_id)
+
+    # 07h15 BRT: avança automaticamente jornadas ativas (se houver alguma aberta de dias anteriores)
+    if (
+        not memory.is_slot_sent_today("0715_jornada_auto")
+        and (7 * 60 + 15) <= now_minutes <= (7 * 60 + 15 + GRACE_WINDOW_MINUTES)
+    ):
+        auto_sent = _run_active_journeys_auto(api, memory)
+        if auto_sent:
+            memory.mark_slot_sent_today("0715_jornada_auto")
+            sent_count += auto_sent
+
+    # Domingo 19h00 BRT: Resumo Semanal da Família JP
+    if (
+        now.weekday() == 6
+        and not memory.is_slot_sent_today("sunday_1900_resumo")
+        and (19 * 60) <= now_minutes <= (19 * 60 + GRACE_WINDOW_MINUTES)
+    ):
+        try:
+            if _run_weekly_summary(api, memory):
+                memory.mark_slot_sent_today("sunday_1900_resumo")
+                sent_count += 1
+        except Exception:
+            logger.exception("Falha ao enviar resumo semanal de domingo")
 
     return sent_count
