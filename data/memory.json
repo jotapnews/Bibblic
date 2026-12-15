@@ -1,10 +1,34 @@
 {
-  "last_update_id": 29191764,
-  "counter": 0,
-  "entries": [],
+  "last_update_id": 29191806,
+  "counter": 1,
+  "entries": [
+    {
+      "id": 1,
+      "iso_date": "2026-12-15",
+      "date": "15/12",
+      "time": "10:09",
+      "profile": "jeff",
+      "mode": "roleta",
+      "theme": "Amor e Carinho",
+      "verse": "\"Amai-vos cordialmente uns aos outros com amor fraternal, preferindo-vos em honra uns aos outros.\" — Romanos 12:10 (Almeida Revista e Atualizada)",
+      "topic_key": "amor",
+      "hashtags": "#amor #jeff",
+      "text": "📌 Tema do dia\nA coragem masculina de demonstrar afeto e carinho\n\n📖 Versículo principal\n\"Amai-vos cordialmente uns aos outros com amor fraternal, preferindo-vos em honra uns aos outros.\" — Romanos 12:10 (Almeida Revista e Atualizada)\n\n🏛️ O que estava acontecendo naquela época\nQuando Paulo escreveu essa carta aos cristãos em Roma, ele estava falando diretamente ao coração de um império construído sobre a brutalidade. A cultura romana idolatrava o poder, a dominação e a rigidez emocional. O homem romano típico era condicionado a governar sua casa com mão de ferro e a ver qualquer expressão pública de carinho ou sensibilidade como sinal de fraqueza. \n\nA igreja de Roma, no entanto, reunia debaixo do mesmo teto escravos, patrícios, judeus e gentios. Para que esse grupo permanecesse de pé contra a perseguição, Paulo usou um termo grego específico no versículo dez: *philostorgos*. Essa palavra descreve o carinho visceral, caloroso e dedicado que existe entre membros de uma família de sangue que se amam de verdade. Paulo estava ensinando homens acostumados a um mundo violento que a verdadeira marca do Reino de Deus não é a indiferença de uma pedra, mas a coragem de tratar os seus com profunda ternura e honra.\n\n🌍 Analogia pros dias de hoje\nEm 2026, Jeff, o ambiente ao nosso redor continua cobrando dureza. No trabalho, na correria das metas, na gestão das finanças e no uso diário da tecnologia, você precisa ser cirúrgico, analítico e rápido na tomada de decisão. O perigo real para nós, homens, é quando não conseguimos desligar essa armadura ao cruzar a porta de casa. \n\nMuitos homens caem na ilusão de achar que amar é apenas pagar os boletos em dia e garantir a segurança física da família. Só que prover sem abraçar, liderar sem calor humano e corrigir sem ternura transforma a casa em uma repartição pública e o casamento em uma sociedade fria de negócios. Carinho não tem nada a ver com sentimentalismo barato ou fragilidade. Carinho é força sob controle. É você, mesmo com o peso do mundo nas costas, escolher ser o lugar onde sua esposa e seus filhos encontram descanso e segurança emocional.\n\n⚖️ O que as pessoas não fazem hoje, mas deveriam fazer\nAntigamente, os homens de Deus não tinham medo de demonstrar afeto. Eles abençoavam seus filhos impondo as mãos com firmeza e ternura, choravam juntos em oração, davam abraços que sustentavam a alma e declaravam abertamente seu apreço pelos irmãos de caminhada. \n\nHoje, quase ninguém faz isso. O homem moderno acostumou-se a terceirizar o afeto: manda um emoji na tela do celular, compra um presente caro para compensar a ausência, mas não chega junto de verdade. Evita o toque intencional, economiza palavras de validação e se fecha num casulo de silêncio achando que isso é",
+      "prayer": ""
+    }
+  ],
   "favorites": [],
-  "characters_studied": [],
+  "characters_studied": [
+    "Timóteo"
+  ],
   "hidden_questions_used": [],
-  "journeys": {},
+  "journeys": {
+    "conhecer:timoteo": {
+      "kind": "conhecer",
+      "subject": "Timóteo",
+      "day": 1,
+      "updated": "2026-12-15"
+    }
+  },
   "scheduled_sent": {}
 }
