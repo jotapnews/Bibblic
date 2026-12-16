@@ -385,7 +385,15 @@ def _fetch_live_bible_verse(tema: str) -> str | None:
 
 
 def _local_biblical_fallback(system_prompt: str, user_prompt: str, try_live: bool = True) -> str:
-    """Gera um devocional bíblico real: busca versículo ao vivo na internet (sem chave) ou usa banco offline."""
+    """Gera um devocional bíblico real: usa o acervo do Professor Bíblico + bolls.life ARA (sem chave) ou banco offline."""
+    try:
+        from bot.professor_kb import build_from_professor_kb
+        kb_text = build_from_professor_kb(system_prompt, user_prompt, try_live=try_live)
+        if kb_text:
+            return kb_text
+    except Exception as exc:
+        logger.warning("Fallback Professor Bíblico indisponível: %s", exc)
+
     low = f"{system_prompt}\n{user_prompt}".lower()
     if "maria luísa" in low or "maria luisa" in low or "infantil" in low:
         bucket = "marialuisa"
