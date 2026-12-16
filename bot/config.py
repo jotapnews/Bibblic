@@ -46,6 +46,8 @@ def load_bot_config() -> dict:
         "group_id": None,
         "jeff_private_chat_id": None,
         "topics": {},
+        "clean_chat": True,
+        "group_schedules": {},
     }
     if CONFIG_FILE.exists():
         try:

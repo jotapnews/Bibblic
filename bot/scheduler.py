@@ -98,15 +98,19 @@ def _run_slot(api: TelegramAPI, memory: BotMemory, slot: ScheduleSlot) -> bool:
             logger.exception("Falha ao enviar áudio automático das 23h00")
         return True
 
-    # Demais horários vão pro Grupo (tópico 📖 Versículo do Dia) e arquivam no tema certo
-    if not group_id:
+    # Demais horários vão pro Grupo: no Modo Chat Limpo, Maíra/Maria Luísa/Jeff vão nos 3 tópicos principais e demais agrupados
+    if not group_id and not cfg.get("group_schedules"):
         logger.warning(
-            "Slot %s pulado: group_id não configurado (mande /criarplaylist no grupo).",
+            "Slot %s pulado: group_id não configurado (mande /criarplaylist ou /config no grupo).",
             slot.slot_id,
         )
         return False
 
-    versiculo_thread_id = topics.get("versiculo_dia")
+    clean_chat = cfg.get("clean_chat", True)
+    if clean_chat and slot.profile_key in ("maira", "marialuisa", "jeff"):
+        target_thread_id = topics.get(slot.profile_key) or topics.get("versiculo_dia")
+    else:
+        target_thread_id = topics.get("versiculo_dia")
 
     if slot.kind == "morning":
         theme = memory.pick_theme(slot.profile_key)
@@ -136,32 +140,85 @@ def _run_slot(api: TelegramAPI, memory: BotMemory, slot: ScheduleSlot) -> bool:
     else:
         return False
 
-    entry = generate_and_deliver(
-        api=api,
-        memory=memory,
-        system_prompt=sys_p,
-        user_prompt=usr_p,
-        profile_key=slot.profile_key,
-        mode=mode,
-        theme=theme,
-        target_chat_id=group_id,
-        target_thread_id=versiculo_thread_id,
-        archive_to_group=True,
-        force_topic_key=force_topic,
+    slot_pack = {
+        "maira": "maira",
+        "marialuisa": "marialuisa",
+        "jeff": "jeff",
+        "maira_marialuisa": "noite_mae",
+        "jeff_maira": "noite_casal",
+    }.get(slot.profile_key, "jeff")
+
+    # Verifica se o grupo principal tem filtro personalizado em group_schedules
+    main_cfg = (cfg.get("group_schedules") or {}).get(str(group_id)) if group_id else None
+    send_to_main = bool(group_id) and (
+        not main_cfg or (main_cfg.get("enabled", True) and slot_pack in (main_cfg.get("packs") or []))
     )
-    # Áudio automático na historinha de dormir das 21h50 (Maíra + Maria Luísa)
-    if slot.kind == "night_mom_daughter":
+
+    entry = None
+    if send_to_main:
+        entry = generate_and_deliver(
+            api=api,
+            memory=memory,
+            system_prompt=sys_p,
+            user_prompt=usr_p,
+            profile_key=slot.profile_key,
+            mode=mode,
+            theme=theme,
+            target_chat_id=group_id,
+            target_thread_id=target_thread_id,
+            archive_to_group=not clean_chat,
+            force_topic_key=force_topic,
+        )
+        # Áudio automático na historinha de dormir das 21h50 (Maíra + Maria Luísa)
+        if slot.kind == "night_mom_daughter":
+            try:
+                send_audio_for_entry(
+                    api=api,
+                    entry=entry,
+                    chat_id=group_id,
+                    thread_id=target_thread_id,
+                    archive_to_group=not clean_chat,
+                )
+            except Exception:
+                logger.exception("Falha ao enviar áudio automático das 21h50")
+
+    # Entrega nos grupos extras que selecionaram este pacote em /config
+    from bot.service import format_entry_message, make_action_buttons
+    extra_sent = False
+    for cid_str, gcfg in (cfg.get("group_schedules") or {}).items():
+        if group_id and str(group_id) == str(cid_str):
+            continue
+        if not gcfg.get("enabled", True) or slot_pack not in (gcfg.get("packs") or []):
+            continue
         try:
-            send_audio_for_entry(
-                api=api,
-                entry=entry,
-                chat_id=group_id,
-                thread_id=versiculo_thread_id,
-                archive_to_group=True,
-            )
+            extra_cid = int(cid_str)
+            extra_tid = gcfg.get("thread_id")
+            if entry is None:
+                entry = generate_and_deliver(
+                    api=api,
+                    memory=memory,
+                    system_prompt=sys_p,
+                    user_prompt=usr_p,
+                    profile_key=slot.profile_key,
+                    mode=mode,
+                    theme=theme,
+                    target_chat_id=extra_cid,
+                    target_thread_id=extra_tid,
+                    archive_to_group=False,
+                    force_topic_key=force_topic,
+                )
+            else:
+                api.send_message(
+                    chat_id=extra_cid,
+                    text=format_entry_message(entry),
+                    message_thread_id=extra_tid,
+                    reply_markup=make_action_buttons(entry["id"], slot.profile_key, entry["topic_key"]),
+                )
+            extra_sent = True
         except Exception:
-            logger.exception("Falha ao enviar áudio automático das 21h50")
-    return True
+            logger.exception("Falha ao enviar slot %s para grupo extra %s", slot.slot_id, cid_str)
+
+    return bool(send_to_main or extra_sent)
 
 
 def _run_active_journeys_auto(api: TelegramAPI, memory: BotMemory) -> int:

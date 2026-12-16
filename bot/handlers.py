@@ -167,6 +167,10 @@ def _dispatch_command(
         api.send_message(chat_id, HELP_TEXT, message_thread_id=thread_id, parse_mode="Markdown")
         return
 
+    if cmd in ("config", "menu", "grupos"):
+        _send_group_config_menu(api, chat_id, thread_id)
+        return
+
     if cmd == "privado":
         if chat_type != "private":
             api.send_message(
@@ -559,6 +563,10 @@ def _handle_callback(api: TelegramAPI, memory: BotMemory, callback: dict) -> Non
     chat_id = int(msg["chat"]["id"])
     thread_id = msg.get("message_thread_id")
 
+    if data.startswith("cfg:"):
+        _handle_config_callback(api, cb_id, chat_id, thread_id, data)
+        return
+
     if data.startswith("audio:"):
         entry_id = int(data.split(":")[1])
         entry = memory.get_entry(entry_id)
@@ -663,3 +671,108 @@ def _handle_callback(api: TelegramAPI, memory: BotMemory, callback: dict) -> Non
         return
 
     api.answer_callback_query(cb_id)
+
+
+_SCHEDULE_PACKS: list[tuple[str, str]] = [
+    ("maira", "👩 Maíra (07h05 / 14h05)"),
+    ("marialuisa", "👧 Maria Luísa (07h10 / 14h10)"),
+    ("jeff", "👨 Jeff (07h00 / 14h00)"),
+    ("noite_mae", "🌙 Boa noite Mãe & Filha (21h50)"),
+    ("noite_casal", "❤️ Boa noite Casal (21h55)"),
+]
+
+
+def _build_group_config_ui(chat_id: int, thread_id: int | None) -> tuple[str, dict]:
+    cfg = load_bot_config()
+    schedules = cfg.setdefault("group_schedules", {})
+    key = str(chat_id)
+    gcfg = schedules.get(key) or {
+        "enabled": True,
+        "thread_id": thread_id,
+        "packs": [p for p, _ in _SCHEDULE_PACKS],
+    }
+    packs = set(gcfg.get("packs") or [])
+    enabled = bool(gcfg.get("enabled", True))
+    clean_chat = bool(cfg.get("clean_chat", True))
+    is_main = cfg.get("group_id") == chat_id
+
+    rows = []
+    for pid, label in _SCHEDULE_PACKS:
+        mark = "✅" if pid in packs else "⬜"
+        rows.append([{"text": f"{mark} {label}", "callback_data": f"cfg:pack:{pid}"}])
+    rows.append([
+        {
+            "text": "⏸️ Pausar automáticos aqui" if enabled else "▶️ Ativar automáticos aqui",
+            "callback_data": "cfg:onoff",
+        }
+    ])
+    if is_main:
+        rows.append([
+            {
+                "text": (
+                    "🧹 Modo: Chat Limpo (Maíra, Maria, Jeff + agrupado)"
+                    if clean_chat
+                    else "📁 Modo: Todos os 19 tópicos"
+                ),
+                "callback_data": "cfg:clean",
+            }
+        ])
+
+    txt = (
+        "⚙️ *Configuração deste grupo — Bot Bíblico JP*\n\n"
+        f"• Envios automáticos aqui: *{'Ativos' if enabled else 'Pausados'}*\n"
+        + (
+            f"• Organização: *{'Chat Limpo (Maíra, Maria Luísa, Jeff + demais agrupados)' if clean_chat else 'Todos os 19 tópicos'}*\n"
+            if is_main
+            else ""
+        )
+        + "\nToque nos botões abaixo para escolher o que roda periodicamente neste grupo:"
+    )
+    return txt, {"inline_keyboard": rows}
+
+
+def _send_group_config_menu(api: TelegramAPI, chat_id: int, thread_id: int | None) -> None:
+    txt, kb = _build_group_config_ui(chat_id, thread_id)
+    api.send_message(chat_id, txt, message_thread_id=thread_id, reply_markup=kb, parse_mode="Markdown")
+
+
+def _handle_config_callback(
+    api: TelegramAPI, cb_id: str, chat_id: int, thread_id: int | None, data: str
+) -> None:
+    cfg = load_bot_config()
+    schedules = cfg.setdefault("group_schedules", {})
+    key = str(chat_id)
+    gcfg = schedules.setdefault(
+        key,
+        {
+            "enabled": True,
+            "thread_id": thread_id,
+            "packs": [p for p, _ in _SCHEDULE_PACKS],
+        },
+    )
+    if thread_id is not None:
+        gcfg["thread_id"] = thread_id
+
+    if data == "cfg:onoff":
+        gcfg["enabled"] = not bool(gcfg.get("enabled", True))
+        msg_toast = "▶️ Automáticos ativados!" if gcfg["enabled"] else "⏸️ Automáticos pausados!"
+    elif data == "cfg:clean":
+        cfg["clean_chat"] = not bool(cfg.get("clean_chat", True))
+        msg_toast = "🧹 Chat Limpo ativado!" if cfg["clean_chat"] else "📁 Todos os tópicos ativados!"
+    elif data.startswith("cfg:pack:"):
+        pid = data.split(":", 2)[2]
+        packs = list(gcfg.get("packs") or [])
+        if pid in packs:
+            packs.remove(pid)
+            msg_toast = f"⬜ Removido: {pid}"
+        else:
+            packs.append(pid)
+            msg_toast = f"✅ Ativado: {pid}"
+        gcfg["packs"] = packs
+    else:
+        api.answer_callback_query(cb_id)
+        return
+
+    save_bot_config(cfg)
+    api.answer_callback_query(cb_id, msg_toast)
+    _send_group_config_menu(api, chat_id, thread_id)

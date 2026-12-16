@@ -127,6 +127,22 @@ def _archive_entry(
     if not group_id or not topics:
         return
 
+    # Modo Chat Limpo (padrao): nao espalha copias em 19 topicos; deixa Maíra, Maria Luísa e Jeff limpos e demais agrupados
+    if cfg.get("clean_chat", True):
+        clean_key = entry["profile"] if entry["profile"] in ("maira", "marialuisa", "jeff") else "versiculo_dia"
+        target_tid = topics.get(clean_key) or topics.get("versiculo_dia")
+        if target_tid and not (group_id == origin_chat_id and target_tid == origin_thread_id):
+            try:
+                api.send_message(
+                    chat_id=group_id,
+                    text=full_message,
+                    message_thread_id=target_tid,
+                    reply_markup=buttons,
+                )
+            except TelegramAPIError as exc:
+                logger.warning("Não foi possível arquivar no modo limpo (%s): %s", clean_key, exc)
+        return
+
     archive_thread_id = topics.get(entry["topic_key"])
     # Só arquiva na pasta do tema se não for exatamente o mesmo tópico onde já foi enviado
     if archive_thread_id and not (
