@@ -112,6 +112,7 @@ def build_from_professor_kb(system_prompt: str, user_prompt: str, try_live: bool
         if re.search(rf"\b{re.escape(_norm(key))}\b", busca) or re.search(rf"\b{re.escape(_norm(nome_p))}\b", busca):
             vers = _fetch_usfm_ref(refs[0], try_live=try_live) if refs else "Hebreus 12:1"
             return (
+                f"📚 *Prof. Bíblico*\n\n"
                 f"1. 📌 Tema do dia\nPersonagem Bíblico: {nome_p}\n\n"
                 f"2. 📖 Versículo principal\n{vers}\n\n"
                 f"3. 💡 Quem foi {nome_p}\n{bio}\n\n"
@@ -127,6 +128,7 @@ def build_from_professor_kb(system_prompt: str, user_prompt: str, try_live: bool
             titulo_h, livro_c, cap_h, v_ini = h[0], h[1], h[2], h[3]
             vers = _fetch_usfm_ref(f"{livro_c} {cap_h}:{v_ini}", try_live=try_live)
             return (
+                f"📚 *Prof. Bíblico*\n\n"
                 f"1. 📌 Tema do dia\n{tema_pedido or titulo_h}\n\n"
                 f"2. 📖 Versículo principal\n{vers}\n\n"
                 f"3. 💡 Historinha da Bíblia\nHoje vamos lembrar da história '{titulo_h}'! "
@@ -156,6 +158,7 @@ def build_from_professor_kb(system_prompt: str, user_prompt: str, try_live: bool
                 else "Senhor, dá-me clareza, firmeza e sabedoria para viver a Tua Palavra na prática hoje. Amém."
             )
             return (
+                f"📚 *Prof. Bíblico*\n\n"
                 f"1. 📌 Tema do dia\n{tema_pedido or t_key.capitalize()}\n\n"
                 f"2. 📖 Versículo principal\n{vers}\n\n"
                 f"3. 💡 Reflexão prática\n{dica}\n\n"
@@ -175,6 +178,7 @@ def build_from_professor_kb(system_prompt: str, user_prompt: str, try_live: bool
             else "Pai, guia meus passos, minhas decisões e o cuidado com a minha família neste dia. Amém."
         )
         return (
+            f"📚 *Prof. Bíblico*\n\n"
             f"1. 📌 Tema do dia\n{tema_pedido or 'Palavra do Dia'}\n\n"
             f"2. 📖 Versículo principal\n{vers}\n\n"
             f"3. 💡 Reflexão prática\nA Palavra de Deus é lâmpada para os nossos pés. Quando começamos o dia alinhados com o Senhor, "

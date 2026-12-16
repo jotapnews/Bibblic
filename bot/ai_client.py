@@ -127,6 +127,9 @@ def _call_gemini(system_prompt: str, user_prompt: str) -> str:
                 f"{model}:generateContent?key={GEMINI_API_KEY}"
             )
             # Modelos Gemma na API do Gemini não aceitam system_instruction separado
+            gen_cfg: dict = {"temperature": 0.8, "maxOutputTokens": 8192}
+            if "2.5" in model.lower():
+                gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
             if model.lower().startswith("gemma"):
                 payload = {
                     "contents": [
@@ -135,13 +138,13 @@ def _call_gemini(system_prompt: str, user_prompt: str) -> str:
                             "parts": [{"text": f"{system_prompt}\n\n---\n\n{user_prompt}"}],
                         }
                     ],
-                    "generationConfig": {"temperature": 0.8, "maxOutputTokens": 2400},
+                    "generationConfig": gen_cfg,
                 }
             else:
                 payload = {
                     "system_instruction": {"parts": [{"text": system_prompt}]},
                     "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-                    "generationConfig": {"temperature": 0.8, "maxOutputTokens": 2400},
+                    "generationConfig": gen_cfg,
                 }
 
             try:
