@@ -54,16 +54,26 @@ class TelegramAPI:
             raise TelegramAPIError(f"{method} falhou: {data.get('description', data)}")
         return data.get("result")
 
+    def delete_webhook(self, drop_pending_updates: bool = False) -> bool:
+        """Remove um webhook ativo (o bot lê mensagens por getUpdates, que não funciona com webhook)."""
+        return bool(self._call("deleteWebhook", {"drop_pending_updates": drop_pending_updates}))
+
     def get_updates(self, offset: int = 0, limit: int = 50) -> list[dict]:
-        return self._call(
-            "getUpdates",
-            {
-                "offset": offset,
-                "limit": limit,
-                "timeout": 0,
-                "allowed_updates": ["message", "callback_query"],
-            },
-        )
+        payload = {
+            "offset": offset,
+            "limit": limit,
+            "timeout": 0,
+            "allowed_updates": ["message", "callback_query"],
+        }
+        try:
+            return self._call("getUpdates", payload)
+        except TelegramAPIError as exc:
+            # Conflito com webhook: remove o webhook (sem apagar mensagens pendentes) e tenta de novo uma vez.
+            if "webhook is active" not in str(exc).lower():
+                raise
+            logger.warning("Webhook ativo no bot; removendo para voltar a usar getUpdates.")
+            self.delete_webhook(drop_pending_updates=False)
+            return self._call("getUpdates", payload)
 
     def send_message(
         self,
